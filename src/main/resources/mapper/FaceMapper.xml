@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.FaceMapper">
+
+    <insert id="insert" parameterType="UserFace"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO user_faces (user_id, descriptor)
+        VALUES (#{userId}, #{descriptor})
+    </insert>
+
+    <select id="findAll" resultType="UserFace">
+        SELECT id, user_id, descriptor, created_at FROM user_faces
+    </select>
+
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*) FROM user_faces WHERE user_id = #{userId}
+    </select>
+
+    <delete id="deleteByUserId">
+        DELETE FROM user_faces WHERE user_id = #{userId}
+    </delete>
+
+</mapper>

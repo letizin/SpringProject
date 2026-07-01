@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.UserMapper">
+
+    <select id="findByLoginId" resultType="User">
+        SELECT id, login_id, password, nickname, email, role, created_at
+          FROM users
+         WHERE login_id = #{loginId}
+    </select>
+
+    <select id="findById" resultType="User">
+        SELECT id, login_id, password, nickname, email, role, created_at
+          FROM users
+         WHERE id = #{id}
+    </select>
+
+    <select id="countByLoginId" resultType="int">
+        SELECT COUNT(*) FROM users WHERE login_id = #{loginId}
+    </select>
+
+    <select id="findAll" resultType="User">
+        SELECT id, login_id, nickname, email, role, created_at
+          FROM users ORDER BY id
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM users
+    </select>
+
+    <update id="updateRole">
+        UPDATE users SET role = #{role} WHERE id = #{id}
+    </update>
+
+    <select id="countByNickname" resultType="int">
+        SELECT COUNT(*) FROM users WHERE nickname = #{nickname}
+    </select>
+
+    <insert id="insert" parameterType="User"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO users (login_id, password, nickname, email, role)
+        VALUES (#{loginId}, #{password}, #{nickname}, #{email}, 'USER')
+    </insert>
+
+</mapper>

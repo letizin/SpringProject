@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.CommentMapper">
+
+    <!-- 한 게시글의 모든 댓글(대댓글 포함)을 작성순으로. 서비스에서 트리 조립 -->
+    <select id="findByPostId" resultType="Comment">
+        SELECT c.id, c.post_id, c.user_id, c.parent_id, c.content,
+               c.like_count, c.created_at,
+               u.nickname AS nickname
+          FROM comments c
+          JOIN users u ON u.id = c.user_id
+         WHERE c.post_id = #{postId}
+         ORDER BY c.id
+    </select>
+
+    <select id="findById" resultType="Comment">
+        SELECT c.id, c.post_id, c.user_id, c.parent_id, c.content,
+               c.like_count, c.created_at, u.nickname AS nickname
+          FROM comments c
+          JOIN users u ON u.id = c.user_id
+         WHERE c.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Comment"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO comments (post_id, user_id, parent_id, content)
+        VALUES (#{postId}, #{userId}, #{parentId, jdbcType=NUMERIC}, #{content})
+    </insert>
+
+    <!-- 계층 쿼리: 자기 자신 + 모든 하위 답글 id, 깊은 것부터 (self-FK 위반 방지) -->
+    <select id="findDescendantIds" resultType="java.lang.Long">
+        SELECT id
+          FROM comments
+         START WITH id = #{id}
+       CONNECT BY PRIOR id = parent_id
+         ORDER BY LEVEL DESC
+    </select>
+
+    <delete id="deleteOne">
+        DELETE FROM comments WHERE id = #{id}
+    </delete>
+
+    <!-- 게시글의 모든 댓글 id를 가장 깊은 답글부터 (삭제 순서용) -->
+    <select id="findIdsByPostId" resultType="java.lang.Long">
+        SELECT id FROM comments
+         WHERE post_id = #{postId}
+       CONNECT BY PRIOR id = parent_id
+         START WITH parent_id IS NULL
+         ORDER BY LEVEL DESC
+    </select>
+
+    <update id="increaseLike">
+        UPDATE comments SET like_count = like_count + #{delta} WHERE id = #{id}
+    </update>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM comments
+    </select>
+
+</mapper>

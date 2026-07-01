@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.PostMapper">
+
+    <!-- 목록 검색 공통 WHERE -->
+    <sql id="searchWhere">
+        WHERE p.channel_id = #{channelId}
+        <if test="categoryId != null">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="sort == 'best'">
+            AND p.like_count &gt;= 1
+        </if>
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="searchType == 'title'">
+                    AND p.title LIKE '%' || #{keyword} || '%'
+                </when>
+                <when test="searchType == 'nickname'">
+                    AND u.nickname LIKE '%' || #{keyword} || '%'
+                </when>
+                <otherwise>
+                    AND (p.title LIKE '%' || #{keyword} || '%'
+                         OR DBMS_LOB.INSTR(p.content, #{keyword}) &gt; 0)
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <!-- 목록: 공지 먼저, 그 다음 정렬 기준 -->
+    <select id="findList" parameterType="com.arca.dto.PostSearch" resultType="Post">
+        SELECT p.id, p.channel_id, p.category_id, p.user_id, p.title,
+               p.view_count, p.like_count, p.dislike_count, p.comment_count,
+               p.is_notice, p.created_at, p.updated_at,
+               u.nickname        AS nickname,
+               c.name            AS category_name,
+               (SELECT COUNT(*) FROM attachments a WHERE a.post_id = p.id) AS attach_count,
+               CASE WHEN p.content IS NOT NULL AND DBMS_LOB.INSTR(p.content, '&lt;img') > 0
+                    THEN 1 ELSE 0 END AS content_image
+          FROM posts p
+          JOIN users u      ON u.id = p.user_id
+          LEFT JOIN categories c ON c.id = p.category_id
+        <include refid="searchWhere"/>
+        ORDER BY
+            CASE WHEN p.is_notice = 'Y' THEN 0 ELSE 1 END,
+            <choose>
+                <when test="sort == 'popular'">p.view_count DESC, p.id DESC</when>
+                <when test="sort == 'best'">p.like_count DESC, p.id DESC</when>
+                <otherwise>p.id DESC</otherwise>
+            </choose>
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countList" parameterType="com.arca.dto.PostSearch" resultType="int">
+        SELECT COUNT(*)
+          FROM posts p
+          JOIN users u ON u.id = p.user_id
+        <include refid="searchWhere"/>
+    </select>
+
+    <!-- 특정 사용자가 쓴 글 (모든 채널) -->
+    <select id="findByUser" resultType="Post">
+        SELECT p.id, p.channel_id, p.category_id, p.user_id, p.title,
+               p.view_count, p.like_count, p.dislike_count, p.comment_count,
+               p.is_notice, p.created_at,
+               u.nickname  AS nickname,
+               ch.code     AS channel_code,
+               ch.name     AS channel_name,
+               c.name      AS category_name,
+               CASE WHEN p.content IS NOT NULL AND DBMS_LOB.INSTR(p.content, '&lt;img') > 0
+                    THEN 1 ELSE 0 END AS content_image
+          FROM posts p
+          JOIN users u     ON u.id = p.user_id
+          JOIN channels ch ON ch.id = p.channel_id
+          LEFT JOIN categories c ON c.id = p.category_id
+         WHERE p.user_id = #{userId}
+         ORDER BY p.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(*) FROM posts WHERE user_id = #{userId}
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM posts
+    </select>
+
+    <select id="findRecent" resultType="Post">
+        SELECT p.id, p.title, p.created_at, p.view_count, p.like_count, p.comment_count,
+               p.is_notice, u.nickname AS nickname, ch.code AS channel_code, ch.name AS channel_name
+          FROM posts p
+          JOIN users u     ON u.id = p.user_id
+          JOIN channels ch ON ch.id = p.channel_id
+         ORDER BY p.id DESC
+        FETCH FIRST #{size} ROWS ONLY
+    </select>
+
+    <select id="findById" resultType="Post">
+        SELECT p.id, p.channel_id, p.category_id, p.user_id, p.title, p.content,
+               p.view_count, p.like_count, p.dislike_count, p.comment_count,
+               p.is_notice, p.created_at, p.updated_at,
+               u.nickname AS nickname, c.name AS category_name
+          FROM posts p
+          JOIN users u ON u.id = p.user_id
+          LEFT JOIN categories c ON c.id = p.category_id
+         WHERE p.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Post"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO posts (channel_id, category_id, user_id, title, content, is_notice)
+        VALUES (#{channelId}, #{categoryId, jdbcType=NUMERIC}, #{userId}, #{title},
+                #{content, jdbcType=CLOB}, #{isNotice, jdbcType=CHAR})
+    </insert>
+
+    <update id="update" parameterType="Post">
+        UPDATE posts
+           SET title = #{title},
+               content = #{content, jdbcType=CLOB},
+               category_id = #{categoryId, jdbcType=NUMERIC},
+               updated_at = SYSTIMESTAMP
+         WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM posts WHERE id = #{id}
+    </delete>
+
+    <update id="increaseView">
+        UPDATE posts SET view_count = view_count + 1 WHERE id = #{id}
+    </update>
+
+    <update id="recalcCommentCount">
+        UPDATE posts
+           SET comment_count = (SELECT COUNT(*) FROM comments WHERE post_id = #{id})
+         WHERE id = #{id}
+    </update>
+
+    <update id="clearCategory">
+        UPDATE posts SET category_id = NULL WHERE category_id = #{categoryId}
+    </update>
+
+    <update id="updateNotice">
+        UPDATE posts SET is_notice = #{isNotice, jdbcType=CHAR} WHERE id = #{id}
+    </update>
+
+</mapper>

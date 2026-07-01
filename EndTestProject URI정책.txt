@@ -1,0 +1,62 @@
+EndTestProject URI 정책  (아카라이브 스타일 채널 게시판)
+View Resolver : prefix = /WEB-INF/views/ , suffix = .jsp
+
+
+*** 채널 게시판 ***
+메인페이지			GET		/									redirect:/b/maplestory
+채널 게시글목록		GET		/b/{code}							/WEB-INF/views/post/list.jsp
+    └ 검색/정렬/페이징 파라미터 : ?sort=recent|best|popular & categoryId= & searchType=title|titleContent|nickname & keyword= & page=
+상세 게시글조회		GET		/b/{code}/{postId}					/WEB-INF/views/post/detail.jsp   (조회수 +1)
+새글 작성화면		GET		/b/{code}/write						/WEB-INF/views/post/form.jsp     (로그인 필요)
+새글 등록			POST	/b/{code}/write						redirect:/b/{code}/{postId}
+글 수정화면			GET		/b/{code}/{postId}/edit				/WEB-INF/views/post/form.jsp     (작성자/관리자)
+글 수정				POST	/b/{code}/{postId}/edit				redirect:/b/{code}/{postId}
+글 삭제				POST	/b/{code}/{postId}/delete			redirect:/b/{code}             (작성자/관리자)
+
+
+*** 댓글 / 대댓글 ***
+				    3번 게시글에 댓글/대댓글 추가
+댓글 추가			POST	/comments							redirect:/b/{code}/{postId}
+									param : postId, channelCode, parentId(대댓글이면), content
+				    댓글번호 5 삭제 (하위 답글 포함)
+댓글 삭제			POST	/comments/{id}/delete				redirect:/b/{code}/{postId}
+
+
+*** 추천 / 비추천  (AJAX · JSON) ***
+게시글 추천/비추천	POST	/posts/{postId}/vote?type=1|-1		json { likeCount, dislikeCount, myVote }
+댓글 추천			POST	/comments/{commentId}/like			json { myVote }
+
+
+*** 회원 / 로그인 ***
+로그인 화면			GET		/login								/WEB-INF/views/auth/login.jsp
+로그인				POST	/login								성공 : GET /   /   실패 : GET /login?error
+									param : loginId, password
+로그아웃			POST	/logout								redirect:/
+회원가입 화면		GET		/signup								/WEB-INF/views/auth/signup.jsp
+회원가입			POST	/signup								redirect:/login?signup
+									param : loginId, password, nickname, email
+
+
+*** 카카오 소셜 로그인 (OAuth2) ***
+카카오 로그인 시작	GET		/oauth2/authorization/kakao			카카오 인가 페이지로 이동
+카카오 콜백			GET		/login/oauth2/code/kakao			성공 : redirect:/   (계정 자동 생성/연동)
+
+
+*** 안면인식 간편 로그인 (face-api.js) ***
+얼굴 등록 화면		GET		/face/setup							/WEB-INF/views/face/setup.jsp   (로그인 필요)
+얼굴 등록			POST	/face/register						json { ok }                     (로그인 필요)
+									body : { descriptor:[128개 float] }
+얼굴 로그인			POST	/face/login							json { matched, nickname, redirect }
+									body : { descriptor:[128개 float] }
+
+
+*** 에디터 / 파일 ***
+본문 이미지 업로드	POST	/editor/image						json { url }   (multipart : file)
+업로드 파일 제공		GET		/upload/{savedName}					정적 파일 (본문 이미지 / 첨부파일)
+얼굴인식 모델		GET		/models/**							정적 파일 (face-api 모델)
+
+
+[권한 요약]
+  - 비로그인 허용 : /, /login, /signup, GET /b/**, /oauth2/**, /login/oauth2/**, /face/login, 정적(/css /js /img /upload /models)
+  - 로그인 필요   : 글쓰기/수정/삭제, 댓글, /face/setup, /face/register, /editor/image
+  - 작성자/관리자 : 글 수정·삭제, 댓글 삭제

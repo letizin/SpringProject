@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.PostVoteMapper">
+
+    <select id="findVoteType" resultType="java.lang.Integer">
+        SELECT vote_type FROM post_votes
+         WHERE post_id = #{postId} AND user_id = #{userId}
+    </select>
+
+    <insert id="insertVote">
+        INSERT INTO post_votes (post_id, user_id, vote_type)
+        VALUES (#{postId}, #{userId}, #{voteType})
+    </insert>
+
+    <update id="updateVote">
+        UPDATE post_votes SET vote_type = #{voteType}
+         WHERE post_id = #{postId} AND user_id = #{userId}
+    </update>
+
+    <delete id="deleteVote">
+        DELETE FROM post_votes WHERE post_id = #{postId} AND user_id = #{userId}
+    </delete>
+
+    <delete id="deleteByPostId">
+        DELETE FROM post_votes WHERE post_id = #{postId}
+    </delete>
+
+    <update id="recalcCounts">
+        UPDATE posts
+           SET like_count    = (SELECT COUNT(*) FROM post_votes WHERE post_id = #{postId} AND vote_type = 1),
+               dislike_count = (SELECT COUNT(*) FROM post_votes WHERE post_id = #{postId} AND vote_type = -1)
+         WHERE id = #{postId}
+    </update>
+
+</mapper>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.ChannelMapper">
+
+    <sql id="cols">
+        id, code, name, description, owner_id, created_at
+    </sql>
+
+    <select id="findByCode" resultType="Channel">
+        SELECT <include refid="cols"/> FROM channels WHERE code = #{code}
+    </select>
+
+    <select id="findById" resultType="Channel">
+        SELECT <include refid="cols"/> FROM channels WHERE id = #{id}
+    </select>
+
+    <select id="findAll" resultType="Channel">
+        SELECT <include refid="cols"/> FROM channels ORDER BY id
+    </select>
+
+    <insert id="insert" parameterType="Channel"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO channels (code, name, description, owner_id)
+        VALUES (#{code}, #{name}, #{description, jdbcType=VARCHAR}, #{ownerId, jdbcType=NUMERIC})
+    </insert>
+
+    <select id="searchByName" resultType="Channel">
+        SELECT <include refid="cols"/> FROM channels
+         WHERE name LIKE '%' || #{keyword} || '%'
+            OR code LIKE '%' || #{keyword} || '%'
+         ORDER BY id
+    </select>
+
+</mapper>

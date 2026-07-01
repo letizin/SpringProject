@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arca.mapper.CategoryMapper">
+
+    <select id="findByChannelId" resultType="Category">
+        SELECT id, channel_id, name, sort_order
+          FROM categories
+         WHERE channel_id = #{channelId}
+         ORDER BY sort_order, id
+    </select>
+
+    <insert id="insert" parameterType="Category"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO categories (channel_id, name, sort_order)
+        VALUES (#{channelId}, #{name}, #{sortOrder})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM categories WHERE id = #{id}
+    </delete>
+
+</mapper>
